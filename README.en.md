@@ -83,7 +83,7 @@ A click selects. Ctrl selects several. Shift selects a range.
 | "Tags/Memo(T)..." | Tags and memo. Several shots get the same text. `#` in the tag field picks an existing tag. `#ag` leaves only tags that start with ag |
 | "Copy MD(M)" | Puts the original image and the OCR text on the clipboard as Markdown |
 | "Save MD(S)" | Writes a `.md` in the same folder. If Korean OCR is missing, it says how to install it |
-| "Magnifier(V)..." | Shows that image large. The wheel zooms. After zooming, drag with the left button |
+| "Magnifier(V)..." | Shows that image large. The wheel zooms and the left button drags. Clicking does not close it; Esc does |
 | "Edit(E)..." | Draws shapes and text in another window. Color, stroke, arrow head, and type size keep the last value as the next default |
 | "Lock(L)", "Unlock(L)" | Locks or unlocks the selected shots. A locked shot shows a padlock at the bottom right and is skipped by "Delete old shots" |
 | Delete, "Delete(D)..." | Deletes the selected files. Locked shots are skipped |
