@@ -71,7 +71,6 @@ let anchor = null;
 let lensView = { zoom: 1, panX: 0, panY: 0 };
 let lensPath = null;
 let lensPan = null;
-let lensMoved = false;
 const selected = new Set();
 const springRuns = new WeakMap();
 let paneOpen = null;
@@ -1936,7 +1935,6 @@ function onLensDown(event) {
     return;
   }
   event.preventDefault();
-  lensMoved = false;
   lensPan = beginViewPan(lensView, event);
   lens.setPointerCapture(event.pointerId);
   lensImage.style.cursor = "grabbing";
@@ -1946,11 +1944,7 @@ function onLensMove(event) {
   if (!lensPan || lensPan.pointer !== event.pointerId) {
     return;
   }
-  const next = moveViewPan(lensView, lensPan, event);
-  if (next.panX !== lensView.panX || next.panY !== lensView.panY) {
-    lensMoved = true;
-  }
-  setLensView(next);
+  setLensView(moveViewPan(lensView, lensPan, event));
   lensImage.style.cursor = "grabbing";
 }
 
@@ -1960,9 +1954,6 @@ function onLensUp(event) {
   }
   lensPan = null;
   lensImage.style.cursor = "grab";
-  if (!lensMoved && event.target === lens) {
-    hideLens();
-  }
 }
 
 function resetLensView() {
@@ -1978,7 +1969,6 @@ function resetLensView() {
 
 function openLens(path) {
   lensPan = null;
-  lensMoved = false;
   lens.hidden = false;
   lensImage.onload = resetLensView;
   lensImage.src = core.convertFileSrc(path);
