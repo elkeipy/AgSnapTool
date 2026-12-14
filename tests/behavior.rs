@@ -7,21 +7,21 @@ use agsnap::{
     DEFAULT_GALLERY_ZOOM, DEFAULT_LENS_HEIGHT, DEFAULT_LENS_WIDTH,
     DEFAULT_MAIN_HEIGHT, DEFAULT_MAIN_WIDTH, DEFAULT_PEEK_DELAY,
     DEFAULT_PEEK_ONE_SCALE, DEFAULT_PEEK_TWO_SCALE, DEFAULT_RETENTION_DAYS,
-    DEFAULT_TAPE_HEIGHT, DEFAULT_TAPE_WIDTH, HC_ACTION, Modifiers,
-    MouseDecision, NOTES_FILE, OWNED_FORMAT_NAMES, Rect, SETTINGS_FILE,
-    Settings, ShotEditError, TextId, UiLanguage, VK_ESCAPE, VK_MENU,
-    WM_KEY_DOWN, WM_KEY_UP, WM_LEFT_BUTTON_DOWN, WM_LEFT_BUTTON_UP,
+    DEFAULT_TAPE_HEIGHT, DEFAULT_TAPE_WIDTH, HC_ACTION, INSTANCE_MUTEX_NAME,
+    Modifiers, MouseDecision, NOTES_FILE, OWNED_FORMAT_NAMES, Rect,
+    SETTINGS_FILE, Settings, ShotEditError, TextId, UiLanguage, VK_ESCAPE,
+    VK_MENU, WM_KEY_DOWN, WM_KEY_UP, WM_LEFT_BUTTON_DOWN, WM_LEFT_BUTTON_UP,
     WM_MOUSE_MOVE, WM_RIGHT_BUTTON_DOWN, WM_RIGHT_BUTTON_UP, WM_SYS_KEY_DOWN,
     WM_SYS_KEY_UP, WindowHit, WindowRole, adopt_legacy_shots,
     apply_window_placement, attach_shot_notes, caption_clock, catalog_tags,
-    choose_bounds, clipboard_path, copy_shot_note, create_shot_path,
-    decide_mouse, default_shot_tags, delete_library_shots, delete_older_than,
-    delete_unlocked_older_than, dib_from_top_down, is_shot_locked,
-    set_shots_locked, editor_window_label, filter_tag_suggestions,
-    first_heading, format_gesture, format_ocr_notice, has_window_position,
-    hdrop_blob, is_day_folder, is_drag_threshold, is_editor_label,
-    is_gallery_day_break, is_gallery_window_title, is_inside, is_lens_label,
-    is_message_window_class, is_ocr_language_tag, is_png, join_markdown_blocks,
+    choose_bounds, cleanup_interval_ms, clipboard_path, copy_shot_note,
+    create_shot_path, decide_mouse, default_shot_tags, delete_library_shots,
+    delete_older_than, delete_unlocked_older_than, dib_from_top_down,
+    editor_window_label, filter_tag_suggestions, first_heading, format_gesture,
+    format_ocr_notice, has_window_position, hdrop_blob, instance_mutex_name,
+    is_day_folder, is_drag_threshold, is_editor_label, is_gallery_day_break,
+    is_gallery_window_title, is_inside, is_lens_label, is_message_window_class,
+    is_ocr_language_tag, is_png, is_shot_locked, join_markdown_blocks,
     lens_window_label, list_gallery, load_notes_from, load_settings_from,
     markdown_from_ocr, markdown_sidecar_path, next_edited_shot_path,
     normalize_caption_size, normalize_day_text, normalize_editor_height,
@@ -35,7 +35,7 @@ use agsnap::{
     read_history_text, read_modifiers, read_panel_open, read_polaroid,
     read_retention, read_shot_file, read_tape_visible, read_tilt,
     rect_from_points, rejects_file_group_descriptor, remove_shot_notes,
-    save_prompt_choice, save_settings_to, shot_matches_query,
+    save_prompt_choice, save_settings_to, set_shots_locked, shot_matches_query,
     should_swallow_alt, should_swallow_escape, tag_query_prefix, taken_text,
     text, upsert_shot_note, upsert_shot_notes, window_role_from_label,
     write_edited_shot, write_modifiers, write_panel_open, write_polaroid,
@@ -1269,4 +1269,18 @@ fn set_age(path: &std::path::Path, now: SystemTime, age: Duration) {
     let written = now.checked_sub(age).unwrap();
     let file = fs::File::options().write(true).open(path).unwrap();
     file.set_modified(written).unwrap();
+}
+
+#[test]
+fn test_mode_only_changes_mutex_and_cleanup_interval() {
+    assert_eq!(instance_mutex_name(false), INSTANCE_MUTEX_NAME);
+    assert_eq!(
+        instance_mutex_name(true),
+        format!("{INSTANCE_MUTEX_NAME}.test")
+    );
+    assert_eq!(cleanup_interval_ms(false, Some("500")), CLEANUP_INTERVAL_MS);
+    assert_eq!(cleanup_interval_ms(true, None), CLEANUP_INTERVAL_MS);
+    assert_eq!(cleanup_interval_ms(true, Some("1500")), 1500);
+    assert_eq!(cleanup_interval_ms(true, Some("5")), 200);
+    assert_eq!(cleanup_interval_ms(true, Some("x")), CLEANUP_INTERVAL_MS);
 }

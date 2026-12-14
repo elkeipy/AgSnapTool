@@ -11,6 +11,8 @@
 - 구현 후에는 release  빌드하라.
 - `깃에 올려` 라고 하면 적당한 메시지를 추가해서 git commit/push 해라
 - `배포해` 라고 하면 master 에 병합하고, 태그 추가하고 배포한다.
+  - 배포 전에 `cargo test`와 `node scripts/smoke.mjs --build`를 통과해야 한다. 훅 기반 캡처는 `docs/TEST-SCENARIOS.md`의 수동 체크를 사용자가 한다.
+  - 버그를 고치면 스모크에 시나리오를 추가한다.
 
 ## 계획
 

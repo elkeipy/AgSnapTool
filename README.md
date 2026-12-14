@@ -137,8 +137,11 @@ cargo build --release --bin agsnaptool
 
 ```powershell
 cargo test
+node scripts/smoke.mjs --build
 ```
+
+`scripts/smoke.mjs`는 임시 폴더에 격리한 앱을 띄워 갤러리 시나리오(지난 캡처 삭제 뒤 새로고침, 돋보기)를 확인한다. 시나리오와 훅 기반 캡처의 수동 체크는 `docs/TEST-SCENARIOS.md`에 있다.
 
 ## 버전
 
-`Cargo.toml`의 `version`과 `CHANGELOG.md` 첫 제목의 번호가 같다. 지금 버전은 2.7.19이다.
+`Cargo.toml`의 `version`과 `CHANGELOG.md` 첫 제목의 번호가 같다. 지금 버전은 2.7.22이다.

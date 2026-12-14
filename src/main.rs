@@ -17,7 +17,7 @@ use agsnap::{
     claim_single_instance, copy_shot_files, copy_shot_note,
     copy_text_clipboard, delete_library_shots, editor_window_label,
     format_ocr_notice, installed_ocr_tags, is_editor_label, is_lens_label,
-    join_markdown_blocks, language_from_tag, lens_window_label,
+    is_test_mode, join_markdown_blocks, language_from_tag, lens_window_label,
     library_shot_files, list_gallery, load_notes, load_settings,
     markdown_from_ocr, markdown_sidecar_path, normalize_caption_size,
     normalize_culture, normalize_days, normalize_gallery_zoom,
@@ -28,8 +28,8 @@ use agsnap::{
     prepare_process, prepare_shots_directory, read_history_text,
     read_shot_file, recognize_shot_lines, remove_shot_notes, set_notice_sender,
     set_shots_locked, settings_dir, spawn_capture, tag_from_language, text,
-    update_settings,
-    upsert_shot_notes, window_role_from_label, write_edited_shot,
+    update_settings, upsert_shot_notes, window_role_from_label,
+    write_edited_shot,
 };
 
 static LAST_SHOT: Mutex<Option<String>> = Mutex::new(None);
@@ -170,10 +170,14 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             install_tray(app)?;
+            create_main_window(app)?;
             if let Some(window) = app.get_webview_window("main") {
                 restore_main_window(&window);
             }
             watch_notices(app.handle().clone(), receiver);
+            if is_test_mode() {
+                show_gallery(app.handle());
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -275,6 +279,30 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
         .build(app)?;
     let _ = tray;
     Ok(())
+}
+
+/// The main window comes from `tauri.conf.json`. It is built here so a test
+/// run can open a WebView2 debug port, which the smoke test drives.
+fn create_main_window(app: &mut tauri::App) -> tauri::Result<()> {
+    let Some(config) = app.config().app.windows.first().cloned() else {
+        return Ok(());
+    };
+    let mut builder =
+        tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    if let Some(port) = test_debug_port() {
+        builder = builder.additional_browser_args(&format!(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection              --remote-debugging-port={port}"
+        ));
+    }
+    builder.build()?;
+    Ok(())
+}
+
+fn test_debug_port() -> Option<u16> {
+    if !is_test_mode() {
+        return None;
+    }
+    std::env::var("AGSNAP_DEBUG_PORT").ok()?.trim().parse().ok()
 }
 
 fn show_gallery(app: &tauri::AppHandle) {

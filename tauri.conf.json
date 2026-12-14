@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AgSnapTool",
-  "version": "2.7.21",
+  "version": "2.7.22",
   "identifier": "com.agsnap.tool",
   "build": {
     "frontendDist": "ui"
@@ -11,6 +11,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "AgSnapTool",
         "width": 1120,
         "height": 780,
