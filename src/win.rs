@@ -85,16 +85,16 @@ use windows::core::BOOL;
 use windows::core::{PCWSTR, w};
 
 use crate::logic::{
-    APP_NAME, APP_VERSION, BalloonShot, CLEANUP_INTERVAL_MS, CivilTime,
-    ClickSeries, DEFAULT_RETENTION_DAYS, INSTANCE_MUTEX_NAME,
-    MESSAGE_WINDOW_CLASS, Modifiers, MouseDecision, WM_APP_BEGIN_DRAG,
-    WM_APP_CAPTURE_WINDOW, WM_APP_REGION_CANCEL, WM_APP_REGION_MOVE,
-    WM_APP_REGION_UP, WM_APP_SHOW_GALLERY, WindowHit, clipboard_path,
+    APP_NAME, APP_VERSION, BalloonShot, CivilTime, ClickSeries,
+    DEFAULT_RETENTION_DAYS, MESSAGE_WINDOW_CLASS, Modifiers, MouseDecision,
+    TEST_CLEAN_INTERVAL_ENV, WM_APP_BEGIN_DRAG, WM_APP_CAPTURE_WINDOW,
+    WM_APP_REGION_CANCEL, WM_APP_REGION_MOVE, WM_APP_REGION_UP,
+    WM_APP_SHOW_GALLERY, WindowHit, cleanup_interval_ms, clipboard_path,
     decide_mouse, default_shot_tags, delete_unlocked_older_than,
     dib_from_top_down, format_gesture, hdrop_blob, hdrop_paths,
-    is_drag_threshold, load_notes, load_settings,
-    prepare_shots_directory, rect_from_points, save_settings, settings_dir,
-    shots_directory, upsert_shot_note,
+    instance_mutex_name, is_drag_threshold, is_test_mode, load_notes,
+    load_settings, prepare_shots_directory, rect_from_points, save_settings,
+    settings_dir, shots_directory, upsert_shot_note,
 };
 use crate::rect::Rect;
 use crate::strings::{
@@ -181,7 +181,7 @@ pub fn prepare_process() {
 
 /// False when another AgSnapTool process already owns the session.
 pub fn claim_single_instance() -> bool {
-    let name = wide(INSTANCE_MUTEX_NAME);
+    let name = wide(&instance_mutex_name(is_test_mode()));
     let created = unsafe { CreateMutexW(None, false, PCWSTR(name.as_ptr())) };
     let Ok(handle) = created else {
         return true;
@@ -295,7 +295,11 @@ pub fn run() -> i32 {
     }
     let _ = std::fs::create_dir_all(settings_dir());
     unsafe {
-        let _ = SetTimer(Some(hwnd), TIMER_CLEAN, CLEANUP_INTERVAL_MS, None);
+        let interval = cleanup_interval_ms(
+            is_test_mode(),
+            std::env::var(TEST_CLEAN_INTERVAL_ENV).ok().as_deref(),
+        );
+        let _ = SetTimer(Some(hwnd), TIMER_CLEAN, interval, None);
     }
     if let Err(error) = install_hooks() {
         destroy_session(hwnd);

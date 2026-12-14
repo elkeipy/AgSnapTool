@@ -137,8 +137,11 @@ The same second gets a suffix from `-2`. Shots are always saved. With "Delete ol
 
 ```powershell
 cargo test
+node scripts/smoke.mjs --build
 ```
+
+`scripts/smoke.mjs` starts an isolated app in a temp folder and checks the gallery scenarios (refresh after deleting old shots, the magnifier). The scenarios and the manual checklist for hook-based capture are in `docs/TEST-SCENARIOS.md`.
 
 ## Version
 
-The `version` in `Cargo.toml` matches the number on the first heading of `CHANGELOG.md`. The current version is 2.7.19.
+The `version` in `Cargo.toml` matches the number on the first heading of `CHANGELOG.md`. The current version is 2.7.22.

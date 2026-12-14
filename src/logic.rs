@@ -10,6 +10,11 @@ pub const MESSAGE_WINDOW_CLASS: &str = "AgSnapMessage";
 pub const LEGACY_APP_NAME: &str = "SnapDrag";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CLEANUP_INTERVAL_MS: u32 = 3_600_000;
+/// Setting this to anything non-empty turns on the isolated test run used by
+/// `scripts/smoke.mjs`.
+pub const TEST_MODE_ENV: &str = "AGSNAP_TEST";
+pub const TEST_CLEAN_INTERVAL_ENV: &str = "AGSNAP_CLEAN_INTERVAL_MS";
+const MINIMUM_TEST_CLEAN_INTERVAL_MS: u32 = 200;
 pub const DEFAULT_RETENTION_DAYS: i32 = 7;
 pub const MINIMUM_RETENTION_DAYS: i32 = 1;
 pub const MAXIMUM_RETENTION_DAYS: i32 = 3650;
@@ -1833,6 +1838,32 @@ pub fn read_history_text(path: &Path, missing: &str) -> String {
     }
 }
 
+pub fn is_test_mode() -> bool {
+    std::env::var_os(TEST_MODE_ENV).is_some_and(|value| !value.is_empty())
+}
+
+/// Test runs get their own single-instance mutex so a real tray app can keep
+/// running next to them.
+pub fn instance_mutex_name(test_mode: bool) -> String {
+    if test_mode {
+        format!("{INSTANCE_MUTEX_NAME}.test")
+    } else {
+        INSTANCE_MUTEX_NAME.to_string()
+    }
+}
+
+/// Retention timer period. Only a test run may shorten it.
+pub fn cleanup_interval_ms(test_mode: bool, override_ms: Option<&str>) -> u32 {
+    if !test_mode {
+        return CLEANUP_INTERVAL_MS;
+    }
+    override_ms
+        .and_then(|text| text.trim().parse::<u32>().ok())
+        .map_or(CLEANUP_INTERVAL_MS, |value| {
+            value.max(MINIMUM_TEST_CLEAN_INTERVAL_MS)
+        })
+}
+
 pub fn settings_dir() -> PathBuf {
     local_app_dir().join(APP_NAME)
 }
@@ -2098,7 +2129,14 @@ pub fn upsert_shot_notes(
     for path in paths {
         let key = checked_note_key(path, shots_root)?;
         let locked = notes.get(&key).is_some_and(|stored| stored.locked);
-        store_note(&mut notes, key, ShotNote { locked, ..note.clone() });
+        store_note(
+            &mut notes,
+            key,
+            ShotNote {
+                locked,
+                ..note.clone()
+            },
+        );
     }
     save_notes_to(notes_dir, &notes).map_err(|_| ShotEditError::WriteFailed)?;
     Ok(note)
