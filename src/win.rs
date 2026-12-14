@@ -1034,13 +1034,18 @@ fn delete_stale() -> usize {
         return 0;
     }
     let days = DAYS.load(Ordering::Relaxed).max(1) as u64;
-    delete_unlocked_older_than(
+    let deleted = delete_unlocked_older_than(
         std::time::SystemTime::now(),
         &prepare_shots_directory(),
         std::time::Duration::from_secs(days * 24 * 60 * 60),
         local_today(),
         &load_notes(),
-    )
+    );
+    if deleted > 0 {
+        // 갤러리가 지워진 파일을 깨진 이미지로 들고 있지 않게 새로고친다.
+        send_notice("", None, false, false);
+    }
+    deleted
 }
 
 fn current_window() -> HWND {
